@@ -1341,22 +1341,23 @@ def assess_pipeline(dataset, pipeline, cohorts, subjects_to_ignore, all_tests, p
                             cur_sub_metrics = cur_sub_metrics.infer_objects() # automatically get dtypes
                             all_metrics = pd.concat([all_metrics, cur_sub_metrics.to_frame().T], ignore_index=True)
 
-        # convert NAN columns to floats
-        cols_with_nan = [c for c in all_metrics.columns if all_metrics[c].isna().any()]
+    # convert NAN columns to floats
+    cols_with_nan = [c for c in all_metrics.columns if all_metrics[c].isna().any()]
 
-        def to_scalar(val):
-            if isinstance(val, (np.ndarray, list, tuple)):
+    def to_scalar(val):
+        while isinstance(val, (np.ndarray, list, tuple, pd.Series)):
+            if isinstance(val, pd.Series):
+                if val.empty:
+                    return np.nan
+                val = val.iloc[0]
+            else:
                 arr = np.asarray(val)
                 if arr.size == 0:
                     return np.nan
-                return arr.flat[0]
-            return val
+                val = arr.flat[0]
+        return val
 
-        all_metrics[cols_with_nan] = all_metrics[cols_with_nan].map(
-            lambda col: col.map(to_scalar) if hasattr(col, "map") else to_scalar(col)
-        )
-
-        all_metrics[cols_with_nan] = all_metrics[cols_with_nan].astype(float)
+    all_metrics[cols_with_nan] = all_metrics[cols_with_nan].map(to_scalar).astype(float)
 
     pd.options.display.float_format = lambda x: f"{x:.1f}"
 
