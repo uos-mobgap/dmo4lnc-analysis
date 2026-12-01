@@ -169,7 +169,7 @@ space = [
 ]
 
 # set to 120-200 iterations for real run
-number_of_iterations = 150
+number_of_iterations = 200
 number_of_random_starts = max(1, number_of_iterations // 5)
 
 result = gp_minimize(
